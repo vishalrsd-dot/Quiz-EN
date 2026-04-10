@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pro Quiz App</title>
+
+<style>
+body {
+    font-family: 'Poppins', sans-serif;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background: linear-gradient(135deg,#667eea,#764ba2);
+    color: #333;
+}
+
+.dark {
+    background: #121212;
+    color: white;
+}
+
+.quiz-box {
+    width: 420px;
+    background: white;
+    padding: 25px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.dark .quiz-box {
+    background: #1e1e1e;
+}
+
+.option {
+    background: #eee;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.option:hover { background:#ddd; }
+
+.correct { background:#4CAF50 !important; color:white; }
+.wrong { background:#f44336 !important; color:white; }
+
+button {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: #667eea;
+    color: white;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.progress {
+    height: 8px;
+    background: #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 15px;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: #4CAF50;
+}
+
+.timer {
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.toggle {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    cursor: pointer;
+    color: white;
+}
+
+/* confetti */
+.confetti {
+    position:absolute;
+    width:10px;height:10px;
+    top:-10px;
+    animation:fall 2s linear;
+}
+@keyframes fall {
+    to { transform:translateY(500px) rotate(360deg); }
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="toggle" onclick="toggleDark()">🌙</div>
+
+<div class="quiz-box">
+    <div class="progress"><div class="progress-bar" id="bar"></div></div>
+    <div class="timer">Time: <span id="time">10</span>s</div>
+    <h2 id="question"></h2>
+    <div id="options"></div>
+    <button onclick="nextQ()">Next</button>
+</div>
+
+<script>
+
+// 🔊 sounds
+const correctSound = new Audio("https://www.soundjay.com/buttons/sounds/button-3.mp3");
+const wrongSound = new Audio("https://www.soundjay.com/buttons/sounds/button-10.mp3");
+
+// 👉 QUESTIONS ADD HERE
+const quiz = [
+    {
+        question: "Pradyuman ki Babu ka naam ?",
+        options: ["poonam","jyoti","khushbu","komal"],
+        answer: 1
+    },
+    {
+        question: "Shukla ka khauff?",
+        options: ["mummy","babu","papa","bhai"],
+        answer: 2
+    },
+    {
+        question: "Akhilesh ki College Crush?",
+        options: ["krati","jyoti","Priyanka","Bhoomi"],
+        answer: 2
+    },
+
+
+   {
+        question: "Deepak ki Junior Crush?",
+        options: ["krati","Shefali","Priyanka","Bhoomi"],
+        answer: 1
+    },
+    {
+        question: "Himanshu ki Teacher Crush?",
+        options: ["Gopika mam","Salakha mam","Komal mam","Anshu mam"],
+        answer: 2
+    },
+
+];
+
+let i=0, score=0, selected=null, time=10, timer;
+
+function loadQ() {
+    selected=null;
+    time=10;
+    document.getElementById("time").innerText=time;
+
+    let q=quiz[i];
+    document.getElementById("question").innerText=q.question;
+
+    let optDiv=document.getElementById("options");
+    optDiv.innerHTML="";
+
+    q.options.forEach((opt,index)=>{
+        let div=document.createElement("div");
+        div.innerText=opt;
+        div.classList.add("option");
+
+        div.onclick=()=>{
+            selected=index;
+            document.querySelectorAll(".option").forEach(o=>o.style.background="#eee");
+            div.style.background="#667eea";
+            div.style.color="white";
+        };
+
+        optDiv.appendChild(div);
+    });
+
+    startTimer();
+    updateBar();
+}
+
+function startTimer() {
+    clearInterval(timer);
+    timer=setInterval(()=>{
+        time--;
+        document.getElementById("time").innerText=time;
+
+        if(time<=0){
+            clearInterval(timer);
+            nextQ();
+        }
+    },1000);
+}
+
+function nextQ() {
+    clearInterval(timer);
+
+    let options=document.querySelectorAll(".option");
+
+    if(selected===quiz[i].answer){
+        score++;
+        options[selected]?.classList.add("correct");
+        correctSound.play();
+        confetti();
+    } else {
+        if(selected!==null) options[selected].classList.add("wrong");
+        options[quiz[i].answer].classList.add("correct");
+        wrongSound.play();
+    }
+
+    setTimeout(()=>{
+        i++;
+        if(i<quiz.length){
+            loadQ();
+        } else {
+            document.querySelector(".quiz-box").innerHTML=
+            `<h2>🎉 Score: ${score}/${quiz.length}</h2>
+             <button onclick="location.reload()">Retry</button>`;
+        }
+    },1000);
+}
+
+function updateBar(){
+    let percent=((i)/quiz.length)*100;
+    document.getElementById("bar").style.width=percent+"%";
+}
+
+// 🎉 confetti
+function confetti(){
+    for(let j=0;j<25;j++){
+        let c=document.createElement("div");
+        c.classList.add("confetti");
+        c.style.left=Math.random()*100+"%";
+        c.style.background=`hsl(${Math.random()*360},100%,50%)`;
+        document.body.appendChild(c);
+        setTimeout(()=>c.remove(),2000);
+    }
+}
+
+// 🌙 dark mode
+function toggleDark(){
+    document.body.classList.toggle("dark");
+}
+
+// start
+loadQ();
+
+</script>
+
+</body>
+</html>
